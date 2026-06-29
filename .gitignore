@@ -1,0 +1,26 @@
+# Virtual Environment
+.venv/
+venv/
+ENV/
+
+# Python Cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Databases & Checkpoints
+agent_state.db
+agent_state.db-shm
+agent_state.db-wal
+*.db
+
+# Caches & Keys
+.env
+vector_store/
+
+# IDE files
+.DS_Store
+.vscode/
+.idea/

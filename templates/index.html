@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AetherAgent Console - Frosted Glass AI Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600;700&family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #020205;
+            --panel-bg: rgba(8, 8, 12, 0.65);
+            --panel-border: rgba(255, 255, 255, 0.08);
+            --panel-border-glow: rgba(168, 85, 247, 0.25);
+            
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --text-dark: #64748b;
+            
+            --primary: #c084fc; /* Violet */
+            --accent-cyan: #22d3ee; /* Cyan */
+            --accent-emerald: #34d399; /* Emerald */
+            --accent-rose: #f43f5e; /* Rose */
+            
+            --font-main: 'Outfit', sans-serif;
+            --font-display: 'Space Grotesk', sans-serif;
+            --font-code: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Ambient Glowing Background Orbs */
+        .ambient-glow {
+            position: fixed;
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+            filter: blur(140px);
+            opacity: 0.45;
+            mix-blend-mode: screen;
+            animation: float 25s infinite alternate;
+        }
+
+        .glow-purple {
+            background: radial-gradient(circle, rgba(168, 85, 247, 0.3) 0%, rgba(0,0,0,0) 70%);
+            top: -100px;
+            left: -100px;
+        }
+
+        .glow-cyan {
+            background: radial-gradient(circle, rgba(34, 211, 238, 0.25) 0%, rgba(0,0,0,0) 70%);
+            bottom: -150px;
+            right: -100px;
+            animation-delay: -10s;
+        }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(60px, 40px) scale(1.15); }
+        }
+
+        /* Glassmorphism Panel base */
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(28px) saturate(190%);
+            -webkit-backdrop-filter: blur(28px) saturate(190%);
+            border: 1px solid var(--panel-border);
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+            z-index: 1;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .glass-panel:hover {
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        /* Auth Container Overlay */
+        #auth-container {
+            width: 100%;
+            max-width: 440px;
+            padding: 3rem 2.5rem;
+            text-align: center;
+            position: relative;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        h1.logo {
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 2.5rem;
+            margin-bottom: 0.6rem;
+            background: linear-gradient(135deg, #ffffff 0%, #a855f7 50%, #22d3ee 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -1px;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 2.2rem;
+            font-weight: 300;
+        }
+
+        .auth-toggle {
+            display: flex;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            margin-bottom: 1.8rem;
+            padding: 4px;
+        }
+
+        .auth-toggle button {
+            flex: 1;
+            padding: 10px;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-family: var(--font-main);
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.25s ease;
+        }
+
+        .auth-toggle button.active {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+        }
+
+        .form-group {
+            margin-bottom: 1.4rem;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 14px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--panel-border);
+            border-radius: 10px;
+            color: var(--text-main);
+            font-family: var(--font-main);
+            outline: none;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 12px rgba(168, 85, 247, 0.2);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #18181b 0%, #09090b 100%);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            color: var(--text-main);
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 1rem;
+        }
+
+        .btn:hover {
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(168, 85, 247, 0.25);
+            transform: translateY(-1px);
+        }
+
+        .auth-message {
+            margin-top: 1.2rem;
+            font-size: 0.9rem;
+            min-height: 20px;
+            font-family: var(--font-code);
+        }
+
+        /* Dashboard Main Layout */
+        #dashboard-container {
+            display: none;
+            width: 96vw;
+            max-width: 1350px;
+            height: 92vh;
+            grid-template-columns: 370px 1fr;
+            grid-template-rows: 75px 1fr;
+            grid-template-areas: 
+                "header header"
+                "sidebar chat";
+            gap: 1.2rem;
+            padding: 1.2rem;
+        }
+
+        header {
+            grid-area: header;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 1.8rem;
+            border-radius: 16px;
+        }
+
+        .header-logo {
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 1.6rem;
+            background: linear-gradient(to right, #ffffff, var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .user-status {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: 0.9rem;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent-emerald);
+            box-shadow: 0 0 12px var(--accent-emerald);
+        }
+
+        /* Sidebar config panel */
+        .sidebar {
+            grid-area: sidebar;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+            overflow-y: auto;
+        }
+
+        .sidebar-section {
+            padding: 1.4rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            border-radius: 16px;
+        }
+
+        .section-title {
+            font-family: var(--font-display);
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--accent-cyan);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 6px;
+        }
+
+        /* Dropzone Upload */
+        .upload-area {
+            border: 2px dashed rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 2rem 1.2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .upload-area:hover, .upload-area.drag-over {
+            border-color: var(--primary);
+            background: rgba(168, 85, 247, 0.04);
+        }
+
+        .upload-area span {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        .file-list {
+            max-height: 120px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .file-item {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Evaluation Score Widgets */
+        .gauge-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .gauge-container {
+            text-align: center;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            padding: 1.2rem 0.8rem;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .gauge-value {
+            font-size: 2rem;
+            font-weight: 700;
+            font-family: var(--font-code);
+            margin: 6px 0;
+            letter-spacing: -1px;
+        }
+
+        .gauge-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-passed { color: var(--accent-emerald); text-shadow: 0 0 10px rgba(52, 211, 153, 0.3); }
+        .status-failed { color: var(--accent-rose); text-shadow: 0 0 10px rgba(244, 63, 94, 0.3); }
+        .status-unknown { color: var(--text-dark); }
+
+        /* Chat view */
+        .chat-area {
+            grid-area: chat;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 1.5rem;
+            border-radius: 16px;
+            overflow: hidden;
+            height: 100%;
+        }
+
+        .messages-display {
+            flex-grow: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+            padding-right: 0.8rem;
+            margin-bottom: 1.2rem;
+        }
+
+        .msg {
+            max-width: 82%;
+            padding: 14px 18px;
+            border-radius: 14px;
+            line-height: 1.6;
+            font-size: 0.95rem;
+            animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .msg.user {
+            align-self: flex-end;
+            background: rgba(168, 85, 247, 0.1);
+            border: 1px solid rgba(168, 85, 247, 0.22);
+            border-bottom-right-radius: 3px;
+        }
+
+        .msg.agent {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-bottom-left-radius: 3px;
+        }
+
+        /* Log step cards */
+        .trace-container {
+            margin-top: 12px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 10px 14px;
+            font-family: var(--font-code);
+            font-size: 0.78rem;
+        }
+
+        .trace-header {
+            color: var(--accent-cyan);
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            letter-spacing: 0.5px;
+        }
+
+        .trace-step {
+            padding: 4px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .trace-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--primary);
+            box-shadow: 0 0 8px var(--primary);
+        }
+
+        /* Message input area */
+        .input-bar {
+            display: flex;
+            gap: 1rem;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 8px;
+            border-radius: 14px;
+            border: 1px solid var(--panel-border);
+            align-items: center;
+        }
+
+        .input-bar textarea {
+            flex-grow: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            resize: none;
+            color: var(--text-main);
+            font-family: var(--font-main);
+            padding: 10px;
+            height: 50px;
+            font-size: 0.95rem;
+        }
+
+        .send-btn {
+            background: var(--text-main);
+            color: #020205;
+            border: none;
+            border-radius: 10px;
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .send-btn:hover {
+            background: var(--primary);
+            color: #ffffff;
+            box-shadow: 0 0 15px rgba(168, 85, 247, 0.4);
+            transform: scale(1.04);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.97); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Ambient Glow Blobs -->
+    <div class="ambient-glow glow-purple"></div>
+    <div class="ambient-glow glow-cyan"></div>
+
+    <!-- AUTHENTICATION DIALOG -->
+    <div id="auth-container" class="glass-panel">
+        <h1 class="logo">AetherAgent</h1>
+        <p class="subtitle">Multi-Agent AI Orchestration Console</p>
+        
+        <div class="auth-toggle">
+            <button id="toggle-login" class="active" onclick="switchAuthMode('login')">Sign In</button>
+            <button id="toggle-register" onclick="switchAuthMode('register')">Register</button>
+        </div>
+
+        <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" required autocomplete="username" placeholder="Enter username...">
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" required autocomplete="current-password" placeholder="Enter password...">
+            </div>
+            <button type="submit" id="auth-btn" class="btn">Login</button>
+        </form>
+        
+        <div id="auth-msg" class="auth-message"></div>
+    </div>
+
+    <!-- MAIN CONSOLE DASHBOARD -->
+    <div id="dashboard-container">
+        <header class="glass-panel">
+            <div class="header-logo">AetherAgent Dashboard</div>
+            <div class="user-status">
+                <div class="status-dot"></div>
+                <span id="display-user" style="font-weight: 600;">User</span>
+                <button onclick="handleLogout()" style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); color:white; padding:6px 12px; border-radius:8px; font-size:0.8rem; cursor:pointer; font-weight:600; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.08)'" onmouseout="this.style.background='rgba(255,255,255,0.04)'">Sign Out</button>
+            </div>
+        </header>
+
+        <!-- Sidebar Config -->
+        <div class="sidebar">
+            <!-- Settings Card -->
+            <div class="sidebar-section glass-panel">
+                <div class="section-title">Execution Context</div>
+                <div class="form-group" style="margin-bottom:0.5rem;">
+                    <label for="provider-select">LLM Engine</label>
+                    <select id="provider-select" onchange="toggleProviderKeys()">
+                        <option value="mock">Local Mock (Bypass Key)</option>
+                        <option value="google">Google Gemini</option>
+                        <option value="openai">OpenAI GPT</option>
+                    </select>
+                </div>
+                <div id="gemini-key-group" class="form-group" style="display:none; margin-bottom:0.5rem;">
+                    <label for="gemini-key">Gemini API Key</label>
+                    <input type="password" id="gemini-key" placeholder="AIzaSy...">
+                </div>
+                <div id="openai-key-group" class="form-group" style="display:none; margin-bottom:0.5rem;">
+                    <label for="openai-key">OpenAI API Key</label>
+                    <input type="password" id="openai-key" placeholder="sk-proj-...">
+                </div>
+            </div>
+
+            <!-- Knowledge Base RAG Card -->
+            <div class="sidebar-section glass-panel" style="flex-grow:1;">
+                <div class="section-title">FAISS Knowledge Base</div>
+                <div class="upload-area" onclick="document.getElementById('file-input').click()" ondragover="event.preventDefault(); this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="handleFileDrop(event)">
+                    <span>Drag & Drop text corpus<br>or <b>Click to browse</b></span>
+                    <input type="file" id="file-input" style="display:none;" onchange="handleFileSelect(event)">
+                </div>
+                <div class="file-list" id="files-display-list">
+                    <!-- Indexed Files -->
+                </div>
+            </div>
+
+            <!-- Critic Gauges Card -->
+            <div class="sidebar-section glass-panel">
+                <div class="section-title">Critic Guardrail Metrics</div>
+                <div class="gauge-grid">
+                    <div class="gauge-container">
+                        <div class="gauge-label">Faithfulness</div>
+                        <div id="faithfulness-val" class="gauge-value status-unknown">--</div>
+                    </div>
+                    <div class="gauge-container">
+                        <div class="gauge-label">Relevancy</div>
+                        <div id="relevancy-val" class="gauge-value status-unknown">--</div>
+                    </div>
+                </div>
+                <div id="eval-reason" style="font-size:0.75rem; color:var(--text-muted); text-align:center; min-height:35px; line-height:1.4; padding-top:6px;">
+                    Send query to initiate verification telemetry.
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Workspace -->
+        <div class="chat-area glass-panel">
+            <div class="messages-display" id="messages-box">
+                <div class="msg agent">
+                    Hello! I am AetherAgent, a resilient stateful Multi-Agent AI system. 
+                    I support FAISS/BM25 Hybrid Search RAG, tool calling, and active verification loops. 
+                    <br><br>
+                    Upload files in the panel or configure your API Keys to begin!
+                </div>
+            </div>
+
+            <!-- Input Bar -->
+            <div class="input-bar">
+                <textarea id="prompt-input" placeholder="Type a message... Enter 'simulate-hallucination' to trigger the loop." onkeydown="if(event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendChatMessage(); }"></textarea>
+                <button class="send-btn" onclick="sendChatMessage()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let token = localStorage.getItem("token") || "";
+        let authMode = "login";
+
+        // Check active login state
+        if (token) {
+            showDashboard();
+        }
+
+        function switchAuthMode(mode) {
+            authMode = mode;
+            document.getElementById("toggle-login").className = mode === 'login' ? 'active' : '';
+            document.getElementById("toggle-register").className = mode === 'register' ? 'active' : '';
+            document.getElementById("auth-btn").innerText = mode === 'login' ? 'Login' : 'Register';
+            document.getElementById("auth-msg").innerText = "";
+        }
+
+        function showDashboard() {
+            document.getElementById("auth-container").style.display = "none";
+            document.getElementById("dashboard-container").style.display = "grid";
+            
+            // Set User Name
+            let payload = JSON.parse(atob(token.split('.')[1]));
+            document.getElementById("display-user").innerText = payload.sub;
+            
+            // Load configuration settings
+            let storedProvider = localStorage.getItem("llm_provider") || "mock";
+            document.getElementById("provider-select").value = storedProvider;
+            document.getElementById("gemini-key").value = localStorage.getItem("gemini_key") || "";
+            document.getElementById("openai-key").value = localStorage.getItem("openai_key") || "";
+            toggleProviderKeys();
+
+            loadFiles();
+        }
+
+        function handleLogout() {
+            localStorage.removeItem("token");
+            token = "";
+            document.getElementById("auth-container").style.display = "block";
+            document.getElementById("dashboard-container").style.display = "none";
+        }
+
+        async function handleAuthSubmit(event) {
+            event.preventDefault();
+            const u = document.getElementById("username").value;
+            const p = document.getElementById("password").value;
+            const msgEl = document.getElementById("auth-msg");
+            
+            msgEl.innerText = "Processing...";
+            msgEl.style.color = "var(--text-muted)";
+
+            try {
+                if (authMode === "register") {
+                    const fd = new FormData();
+                    fd.append("username", u);
+                    fd.append("password", p);
+                    
+                    const res = await fetch("/register", { method: "POST", body: fd });
+                    if (!res.ok) {
+                        const err = await res.json();
+                        throw new Error(err.detail || "Registration failed");
+                    }
+                    
+                    msgEl.innerText = "Registration complete! Logging in...";
+                    msgEl.style.color = "var(--accent-emerald)";
+                }
+
+                // Autologin / Standard Login
+                const fdLogin = new FormData();
+                fdLogin.append("username", u);
+                fdLogin.append("password", p);
+                
+                const resLogin = await fetch("/token", { method: "POST", body: fdLogin });
+                if (!resLogin.ok) {
+                    const err = await resLogin.json();
+                    throw new Error(err.detail || "Authentication failed");
+                }
+                
+                const data = await resLogin.json();
+                token = data.access_token;
+                localStorage.setItem("token", token);
+                
+                msgEl.innerText = "";
+                showDashboard();
+                
+            } catch (err) {
+                msgEl.innerText = err.message;
+                msgEl.style.color = "var(--accent-rose)";
+            }
+        }
+
+        function toggleProviderKeys() {
+            const provider = document.getElementById("provider-select").value;
+            localStorage.setItem("llm_provider", provider);
+            
+            document.getElementById("gemini-key-group").style.display = provider === 'google' ? 'block' : 'none';
+            document.getElementById("openai-key-group").style.display = provider === 'openai' ? 'block' : 'none';
+        }
+
+        // Save local keys on input change
+        document.getElementById("gemini-key").addEventListener("input", (e) => {
+            localStorage.setItem("gemini_key", e.target.value);
+        });
+        document.getElementById("openai-key").addEventListener("input", (e) => {
+            localStorage.setItem("openai_key", e.target.value);
+        });
+
+        // Load Ingested RAG Files
+        async function loadFiles() {
+            try {
+                const res = await fetch("/files", {
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+                if (!res.ok) throw new Error("Could not load files list.");
+                const files = await res.json();
+                
+                const listEl = document.getElementById("files-display-list");
+                listEl.innerHTML = "";
+                
+                if (files.length === 0) {
+                    listEl.innerHTML = '<div style="font-size:0.8rem; color:var(--text-dark); text-align:center; padding:10px;">No files indexed.</div>';
+                    return;
+                }
+                
+                files.forEach(f => {
+                    const item = document.createElement("div");
+                    item.className = "file-item";
+                    item.innerHTML = `
+                        <span>📁 ${f.filename}</span>
+                        <span style="font-size:0.75rem; color:var(--accent-cyan); font-weight:600;">${f.chunks} chunks</span>
+                    `;
+                    listEl.appendChild(item);
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        // Upload File Ingestion
+        async function uploadFile(file) {
+            const listEl = document.getElementById("files-display-list");
+            listEl.innerHTML = '<div style="font-size:0.8rem; color:var(--primary); text-align:center; padding:10px;">Parsing text...</div>';
+            
+            const fd = new FormData();
+            fd.append("file", file);
+            
+            try {
+                const res = await fetch("/upload", {
+                    method: "POST",
+                    headers: { "Authorization": `Bearer ${token}` },
+                    body: fd
+                });
+                
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.detail || "Upload failed");
+                }
+                
+                loadFiles();
+            } catch (err) {
+                alert(`Upload Error: ${err.message}`);
+                loadFiles();
+            }
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) uploadFile(file);
+        }
+
+        function handleFileDrop(event) {
+            event.preventDefault();
+            document.querySelector('.upload-area').classList.remove('drag-over');
+            const file = event.dataTransfer.files[0];
+            if (file) uploadFile(file);
+        }
+
+        // Send chat message
+        async function sendChatMessage() {
+            const promptInput = document.getElementById("prompt-input");
+            const query = promptInput.value.trim();
+            if (!query) return;
+            
+            promptInput.value = "";
+            
+            // Add user message to display
+            const chatBox = document.getElementById("messages-box");
+            const userMsg = document.createElement("div");
+            userMsg.className = "msg user";
+            userMsg.innerText = query;
+            chatBox.appendChild(userMsg);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            
+            // Loading placeholder
+            const loadMsg = document.createElement("div");
+            loadMsg.className = "msg agent";
+            loadMsg.innerHTML = '<span style="color:var(--text-dark)">Analyzing state graph...</span>';
+            chatBox.appendChild(loadMsg);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            
+            // Load credentials dynamically from UI to pass to chat endpoint
+            const provider = document.getElementById("provider-select").value;
+            const geminiKey = document.getElementById("gemini-key").value;
+            const openaiKey = document.getElementById("openai-key").value;
+            
+            const fd = new FormData();
+            fd.append("prompt", query);
+            fd.append("llm_provider", provider);
+            if (geminiKey) fd.append("gemini_key", geminiKey);
+            if (openaiKey) fd.append("openai_key", openaiKey);
+            
+            try {
+                const res = await fetch("/chat", {
+                    method: "POST",
+                    headers: { "Authorization": `Bearer ${token}` },
+                    body: fd
+                });
+                
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.detail || "Chat execution error");
+                }
+                
+                const data = await res.json();
+                
+                // Remove loading element
+                chatBox.removeChild(loadMsg);
+                
+                // Add AI response
+                const aiMsg = document.createElement("div");
+                aiMsg.className = "msg agent";
+                
+                // Format text lines
+                let formattedContent = data.response.replace(/\n/g, "<br>");
+                aiMsg.innerHTML = formattedContent;
+                
+                // Append Agent execution trace log if step trace returns
+                if (data.steps && data.steps.length > 0) {
+                    const traceDiv = document.createElement("div");
+                    traceDiv.className = "trace-container";
+                    traceDiv.innerHTML = `<div class="trace-header"><span>⚡ STATE TRACE TELEMETRY</span><span>${data.steps.length} nodes</span></div>`;
+                    
+                    data.steps.forEach(s => {
+                        const stepEl = document.createElement("div");
+                        stepEl.className = "trace-step";
+                        
+                        let info = `Node: <b>${s.node.toUpperCase()}</b>`;
+                        if (s.route) info += ` ➔ routed to [${s.route}]`;
+                        if (s.context_count !== undefined) info += ` (RAG match ${s.context_count} docs)`;
+                        
+                        stepEl.innerHTML = `<div class="trace-dot"></div><span>${info}</span>`;
+                        traceDiv.appendChild(stepEl);
+                    });
+                    
+                    aiMsg.appendChild(traceDiv);
+                }
+                
+                chatBox.appendChild(aiMsg);
+                chatBox.scrollTop = chatBox.scrollHeight;
+                
+                // Update Gauges
+                updateGauges(data.evaluation);
+                
+            } catch (err) {
+                chatBox.removeChild(loadMsg);
+                const errMsg = document.createElement("div");
+                errMsg.className = "msg agent";
+                errMsg.style.border = "1px solid var(--accent-rose)";
+                errMsg.innerText = `Error: ${err.message}`;
+                chatBox.appendChild(errMsg);
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }
+        }
+
+        function updateGauges(evalData) {
+            const faithValEl = document.getElementById("faithfulness-val");
+            const relValEl = document.getElementById("relevancy-val");
+            const reasonEl = document.getElementById("eval-reason");
+            
+            if (!evalData || evalData.faithfulness === undefined) {
+                faithValEl.innerText = "--";
+                faithValEl.className = "gauge-value status-unknown";
+                relValEl.innerText = "--";
+                relValEl.className = "gauge-value status-unknown";
+                reasonEl.innerText = "No evaluation metrics returned.";
+                return;
+            }
+            
+            const f = evalData.faithfulness;
+            const r = evalData.relevancy;
+            
+            // Format scores
+            faithValEl.innerText = f.toFixed(2);
+            relValEl.innerText = r.toFixed(2);
+            
+            // Color coding
+            faithValEl.className = f >= 0.75 ? "gauge-value status-passed" : "gauge-value status-failed";
+            relValEl.className = r >= 0.75 ? "gauge-value status-passed" : "gauge-value status-failed";
+            
+            let summary = `<b>Faithfulness</b>: ${evalData.faithfulness_reason || ''}<br><b>Relevancy</b>: ${evalData.relevancy_reason || ''}`;
+            if (evalData.is_fallback) {
+                summary += "<br><span style='color:var(--accent-cyan); font-size:0.7rem;'>Telemetry fallback activated.</span>";
+            }
+            reasonEl.innerHTML = summary;
+        }
+    </script>
+</body>
+</html>
